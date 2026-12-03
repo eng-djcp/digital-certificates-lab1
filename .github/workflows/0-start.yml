@@ -1,0 +1,33 @@
+name: Start lab
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["evidence/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  start:
+    # Do not run in the template repository itself, only in student copies
+    if: ${{ !github.event.repository.is_template }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Open the lab issue with step 1
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const title = 'Digital Certificates Lab';
+            const { owner, repo } = context.repo;
+            const issues = await github.paginate(github.rest.issues.listForRepo, { owner, repo, state: 'all', per_page: 100 });
+            if (issues.some(i => i.title === title && !i.pull_request)) {
+              core.info('Lab issue already exists.');
+              return;
+            }
+            const button = `[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/${owner}/${repo}?quickstart=1)`;
+            const body = 'Hold **Ctrl** (**Cmd** on a Mac) and select this button, so the lab opens in a new tab and this issue stays open for your results. Then select **Create codespace**; the lab steps open on their own.\n\n' + button;
+            await github.rest.issues.create({ owner, repo, title, body });
